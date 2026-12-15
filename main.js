@@ -227,7 +227,20 @@ function update(){
 	process.exitCode = 1
 	return 
 }
-	
+}
+
+
+function remove(){
+	const id = Number(resto[0])
+	if (id){
+		return deleteTask(id)
+	}
+	if (!id){
+	console.error('Uso: id no encontrado ')
+	process.exitCode = 1
+	return 
+}
+
 }
 
 
@@ -244,4 +257,7 @@ if(comando === "update"){
 	update() 
 }
 
+if (comando === "remove"){
+	remove() && console.log("Tarea eliminada") 
+}
 

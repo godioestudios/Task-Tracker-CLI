@@ -14,20 +14,6 @@
     "updatedAt": "11/12/2026, 09:10:11"
   },
   {
-    "id": 1797036724488,
-    "description": "testeando",
-    "status": "done",
-    "createdAt": "11/12/2026, 09:52:04",
-    "updatedAt": "13/12/2026, 09:13:44"
-  },
-  {
-    "id": 1797203276942,
-    "description": "testeando",
-    "status": "todo",
-    "createdAt": "13/12/2026, 08:07:56",
-    "updatedAt": "13/12/2026, 08:07:58"
-  },
-  {
     "id": 1797207301317,
     "description": "test-update",
     "status": "done",
