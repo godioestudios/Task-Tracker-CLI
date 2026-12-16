@@ -94,7 +94,6 @@ function statusTask() {
 // CREAR TAREA
 
 function createTask(description, status = TASK_STATUS.TODO) {
-    try {
         if (!validDescription(description)) {
             throw new Error("La descripción no es válida");
         }
@@ -103,24 +102,26 @@ function createTask(description, status = TASK_STATUS.TODO) {
             throw new Error("El estado de la tarea no es válido");
         }
 
+
         const task = {
             id: Date.now(),
             description: description.trim(),
             status: status,
             createdAt: createDate(),
             updatedAt: createDate()
-        };
+        }
 
-        tasks.push(task);
+        let posible_id = Date.now()
+        while(findTask(posible_id)){
+            posible_id++
+        }
 
-        saveTasks(tasks);
+        tasks.push(task)
 
-        return task;
+        saveTasks(tasks)
 
-    } catch (error) {
-        console.error(`Error al crear tarea: ${error.message}`);
-        return false;
-    }
+        return task
+
 }
 
 
@@ -204,16 +205,23 @@ const contenido = resto.join(' ').trim()
 
 
 function add (contenido){
-	if(contenido){
+	try{
+        if(contenido){
 		return createTask(contenido);
-		
-	}
+	    }
+
 	if (!contenido){
-	console.error('Uso: note add "tu nota"')
+	console.error('Uso: note add "Descripcion"')
 	process.exitCode = 1
 
 	return 
-}
+    }
+    
+    } 
+    catch (error) {
+        console.error(`Error al crear la tarea: ${error.message}`);
+        return false;
+    }
 }
 
 function update(){
