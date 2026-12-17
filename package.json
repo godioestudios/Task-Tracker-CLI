@@ -8,6 +8,9 @@
     "start": "node main.js",
     "dev": "node --watch main.js"
   },
+  "bin": {
+    "task": "./main.js"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",

@@ -1,13 +1,12 @@
+#!/usr/bin/env node
 
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const filePath = path.join(__dirname, "task.json");
-
+const filePath = path.join(process.cwd(), "task.json");
 
 const TASK_STATUS = Object.freeze({
     TODO: "todo",
@@ -15,17 +14,16 @@ const TASK_STATUS = Object.freeze({
     DONE: "done"
 });
 
+// PERSISTENCIA
 
 function saveTasks(tasks) {
     try {
         fs.writeFileSync(filePath, JSON.stringify(tasks, null, 2), "utf-8");
         return true;
-
     } catch (error) {
         throw new Error(`Error al guardar tareas: ${error.message}`);
     }
 }
-
 
 function loadTasks() {
     try {
@@ -36,9 +34,7 @@ function loadTasks() {
 
         const data = fs.readFileSync(filePath, "utf-8");
 
-        if (!data.trim()) {
-            return [];
-        }
+        if (!data.trim()) return [];
 
         const parsedTasks = JSON.parse(data);
 
@@ -53,82 +49,85 @@ function loadTasks() {
     }
 }
 
+// UTILIDADES
 
 function createDate() {
     return new Date().toLocaleString("es-AR");
 }
 
-
 function validDescription(description) {
-    return typeof description === "string" && description.trim().length > 0;
+    return typeof description === "string" &&
+        description.trim().length > 0;
 }
-
 
 function validStatus(status) {
     return Object.values(TASK_STATUS).includes(status);
 }
 
+function validId(id) {
+    return Number.isSafeInteger(id) && id > 0;
+}
 
 function findTask(id) {
     return tasks.find(task => task.id === id);
 }
 
-
 function filterTasks(status) {
     return tasks.filter(task => task.status === status);
 }
 
-
-function statusTask() {
-    return tasks.map(task => {
+function statusTask(list) {
+    return list.map(task => {
         const status =
             task.status === TASK_STATUS.DONE ? "[x]" :
             task.status === TASK_STATUS.IN_PROGRESS ? "[-]" :
             "[ ]";
 
-        return `${status} ${task.description}`;
+        return `${status} id:${task.id} ${task.description}`;
     });
 }
-
 
 // CREAR TAREA
 
 function createTask(description, status = TASK_STATUS.TODO) {
-        if (!validDescription(description)) {
-            throw new Error("La descripción no es válida");
-        }
+    if (!validDescription(description)) {
+        throw new Error("La descripción no es válida");
+    }
 
-        if (!validStatus(status)) {
-            throw new Error("El estado de la tarea no es válido");
-        }
+    if (!validStatus(status)) {
+        throw new Error("El estado de la tarea no es válido");
+    }
 
+    let id = Date.now();
 
-        const task = {
-            id: Date.now(),
-            description: description.trim(),
-            status: status,
-            createdAt: createDate(),
-            updatedAt: createDate()
-        }
+    while (findTask(id)) {
+        id++;
+    }
 
-        let posible_id = Date.now()
-        while(findTask(posible_id)){
-            posible_id++
-        }
+    const date = createDate();
 
-        tasks.push(task)
+    const task = {
+        id,
+        description: description.trim(),
+        status,
+        createdAt: date,
+        updatedAt: date
+    };
 
-        saveTasks(tasks)
+    tasks.push(task);
+    saveTasks(tasks);
 
-        return task
-
+    return task;
 }
-
 
 // ACTUALIZAR TAREA
 
 function updateTask(id, status) {
     try {
+        if (!validId(id)) {
+            throw new Error("El ID debe ser un número entero válido");
+        }
+
         const task = findTask(id);
 
         if (!task) {
@@ -145,11 +144,12 @@ function updateTask(id, status) {
             updatedAt: createDate()
         };
 
-        tasks = tasks.map(task =>
+        const updatedTasks = tasks.map(task =>
             task.id === id ? task_update : task
         );
 
-        saveTasks(tasks);
+        saveTasks(updatedTasks);
+        tasks = updatedTasks;
 
         return task_update;
 
@@ -159,20 +159,24 @@ function updateTask(id, status) {
     }
 }
 
-
 // ELIMINAR TAREA
 
 function deleteTask(id) {
     try {
+        if (!validId(id)) {
+            throw new Error("El ID debe ser un número entero válido");
+        }
+
         const task = findTask(id);
 
         if (!task) {
             throw new Error("No se encontró la tarea");
         }
 
-        tasks = tasks.filter(task => task.id !== id);
+        const updatedTasks = tasks.filter(task => task.id !== id);
 
-        saveTasks(tasks);
+        saveTasks(updatedTasks);
+        tasks = updatedTasks;
 
         return true;
 
@@ -182,90 +186,157 @@ function deleteTask(id) {
     }
 }
 
-
 // INICIO DEL PROGRAMA
 
 let tasks = [];
 
 try {
     tasks = loadTasks();
-
 } catch (error) {
     console.error(error.message);
     process.exit(1);
 }
 
+// CLI
 
-// EJECUCIÓN
+const [comando, ...resto] = process.argv.slice(2);
+const contenido = resto.join(" ").trim();
 
+// AGREGAR
 
+function add(contenido) {
+    try {
+        if (!validDescription(contenido)) {
+            throw new Error('Uso: task add "Descripción"');
+        }
 
-const [comando, ...resto] = process.argv.slice(2)
-const contenido = resto.join(' ').trim()
+        createTask(contenido);
+        console.log("Tarea creada correctamente");
 
+        return true;
 
-function add (contenido){
-	try{
-        if(contenido){
-		return createTask(contenido);
-	    }
-
-	if (!contenido){
-	console.error('Uso: note add "Descripcion"')
-	process.exitCode = 1
-
-	return 
-    }
-    
-    } 
-    catch (error) {
-        console.error(`Error al crear la tarea: ${error.message}`);
+    } catch (error) {
+        console.error(`Error al crear tarea: ${error.message}`);
         return false;
     }
 }
 
-function update(){
-	const id = Number(resto[0])
-	const contenido = resto[1]
-	if(id && contenido){
-		return updateTask(id,contenido);
-	}
-	if (!contenido){
-	console.error('Uso: note update "id nota y contenido"')
-	process.exitCode = 1
-	return 
-}
-}
+// ACTUALIZAR
 
+function update() {
+    const id = Number(resto[0]);
+    const status = resto[1];
 
-function remove(){
-	const id = Number(resto[0])
-	if (id){
-		return deleteTask(id)
-	}
-	if (!id){
-	console.error('Uso: id no encontrado ')
-	process.exitCode = 1
-	return 
+    if (!validId(id) || !status || resto.length !== 2) {
+        console.error("Uso: task update ID ESTADO");
+        return false;
+    }
+
+    const result = updateTask(id, status);
+
+    if (result) {
+        console.log("Tarea actualizada correctamente");
+        return true;
+    }
+
+    return false;
 }
 
+// ELIMINAR
+
+function remove() {
+    const id = Number(resto[0]);
+
+    if (!validId(id) || resto.length !== 1) {
+        console.error("Uso: task remove ID");
+        return false;
+    }
+
+    const result = deleteTask(id);
+
+    if (result) {
+        console.log("Tarea eliminada correctamente");
+        return true;
+    }
+
+    return false;
 }
 
+// LISTAR
 
-if(comando == "add"){
-	 add(contenido) && console.log("Tarea Creada") 
-		
+function list() {
+    let result = tasks;
+
+    if (contenido === "not-done") {
+        result = tasks.filter(task => task.status !== TASK_STATUS.DONE);
+
+    } else if (contenido) {
+        if (!validStatus(contenido)) {
+            console.error("Estado inválido. Usa: todo, in-progress o done");
+            process.exitCode = 1;
+            return;
+        }
+
+        result = filterTasks(contenido);
+    }
+
+    if (result.length === 0) {
+        console.log("No hay tareas para mostrar");
+        return;
+    }
+
+    console.log(statusTask(result).join("\n"));
 }
 
-if(comando === "list"){
-	console.log(statusTask().join("\n"))
+// HELP
+
+function help() {
+    console.log(`
+Task Tracker CLI
+
+Comandos:
+
+  task add "Descripción"       Agregar tarea
+  task list                    Listar todas las tareas
+  task list todo               Listar pendientes
+  task list in-progress        Listar en progreso
+  task list done               Listar completadas
+  task list not-done           Listar no completadas
+  task update ID ESTADO        Actualizar estado
+  task remove ID               Eliminar tarea
+  task --help                  Mostrar ayuda
+
+Estados:
+
+  todo
+  in-progress
+  done
+    `);
 }
 
-if(comando === "update"){
-	update() 
-}
+// EJECUCIÓN
 
-if (comando === "remove"){
-	remove() && console.log("Tarea eliminada") 
-}
+if (comando === "add") {
+    if (!add(contenido)) process.exitCode = 1;
 
+} else if (comando === "list") {
+    if (resto.length > 1) {
+        console.error("Uso: task list [estado]");
+        process.exitCode = 1;
+    } else {
+        list();
+    }
+
+} else if (comando === "update") {
+    if (!update()) process.exitCode = 1;
+
+} else if (comando === "remove") {
+    if (!remove()) process.exitCode = 1;
+
+} else if (comando === "--help" || comando === "-h") {
+    help();
+
+} else {
+    console.error("Comando desconocido. Usa task --help para ver los comandos.");
+    process.exitCode = 1;
+}
