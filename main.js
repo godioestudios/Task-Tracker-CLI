@@ -5,7 +5,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = path.dirname(__filename);	
 const filePath = path.join(process.cwd(), "task.json");
 
 const TASK_STATUS = Object.freeze({
@@ -204,13 +204,23 @@ const contenido = resto.join(" ").trim();
 
 // AGREGAR
 
-function add(contenido) {
+function add() {
     try {
-        if (!validDescription(contenido)) {
-            throw new Error('Uso: task add "Descripción"');
+        if (resto.length < 1 || resto.length > 2) {
+            throw new Error('Uso: task add "Descripción" [estado]');
         }
 
-        createTask(contenido);
+        const [description, status = TASK_STATUS.TODO] = resto;
+
+        if (!validDescription(description)) {
+            throw new Error('Uso: task add "Descripción" [estado]');
+        }
+
+        if (!validStatus(status)) {
+            throw new Error("El estado de la tarea no es válido");
+        }
+
+        createTask(description, status);
         console.log("Tarea creada correctamente");
 
         return true;
@@ -296,7 +306,7 @@ Task Tracker CLI
 
 Comandos:
 
-  task add "Descripción"       Agregar tarea
+  task add "Descripción" [estado]  Agregar tarea
   task list                    Listar todas las tareas
   task list todo               Listar pendientes
   task list in-progress        Listar en progreso
@@ -317,7 +327,7 @@ Estados:
 // EJECUCIÓN
 
 if (comando === "add") {
-    if (!add(contenido)) process.exitCode = 1;
+    if (!add()) process.exitCode = 1;
 
 } else if (comando === "list") {
     if (resto.length > 1) {

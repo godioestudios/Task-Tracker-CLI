@@ -28,10 +28,11 @@ npm link
 
 ## Usage
 
-Add a task:
+Add a task (description in quotes, optional status):
 
 ```bash
 task add "Drink a Coffee"
+task add "Drink a Coffee" done
 ```
 
 List all tasks:
